@@ -1,5 +1,7 @@
 # St. Louis store-fleet baseline
 
+https://last-mile-delivery-stl.streamlit.app/
+
 Phase 2 models a single delivery day using the attached orders and the six
 store vehicles. The base run uses `BASE_120_CLUSTERED_W120` from
 `scenarios.csv`. Its 95% target is measured across all 120 orders, so at least
