@@ -167,3 +167,74 @@ The run validates the chosen trips and courier pickups independently of CP-SAT.
 - `phase3_results/trip_results.csv` lists in-house trips by plan and physical
   vehicle. Stop IDs are in visit order. Times are local minutes after
   midnight. The trip site identifies both origin and return.
+
+## Phase 4 scenario and sensitivity comparison
+
+From the repository root:
+
+```sh
+python -m pip install -r requirements.txt
+python -m pytest -q
+python phase4.py --input-dir data --output-dir phase4_results --solve-seconds 25 --base-solve-seconds 60 --workers 2
+```
+
+The runner reads all scenarios from the checked-in `data/scenarios.csv`. It
+uses the original `orders.csv` rows and the same 60-second per-solve limit as
+Phase 3 for the base day. The synthetic scenarios each use the same
+25-second limit per solve. The candidate search uses the Phase 3 defaults
+of an 80-route beam and up to eight stops. CP-SAT uses one worker per solve
+and the scenario seed. The outer runner processes two scenarios concurrently.
+The solve limit excludes demand generation, candidate generation and plan
+validation. The exported runtime includes the work for that plan, measured
+as elapsed time. The base and synthetic budgets are distinct, and a
+wall-clock cutoff can change the incumbent on another machine.
+
+### Controlled demand generation
+
+- Within a seed, sort the base orders by ID, then draw a seeded permutation.
+  A 60-order sample uses its prefix, a 120-order sample uses the whole pool,
+  and a 240-order sample uses two independently permuted passes. The second
+  pass appends a cycle suffix to each ID and retains the template's item
+  and tote counts, placement minute, and zone. Thus doubling volume
+  replicates the base intraday profile and loads, including coincident
+  orders. The base day itself comes directly from `orders.csv`.
+- Use the template's window start and set the end to start plus the requested
+  width. The generator moves the start earlier only when needed to fit
+  within the 00:00–24:00 local day. It rejects a window that would start
+  before placement. No checked-in scenario needed a day-boundary adjustment.
+  Customer windows can extend beyond site operating hours.
+- The clustered cases retain template coordinates. Dispersed cases scale
+  latitude and longitude offsets from each source zone centroid by 1.65
+  and clip each axis to the original zone's observed coordinate bounds.
+  The zone labels and courier coverage are inherited from the template.
+  The run manifest reports mean straight-line miles to the original zone
+  centroid to quantify the change. Matched cases retain all non-geographic
+  order attributes.
+- The fee-shock scenario reuses the dispersed 240-order, 120-minute-window
+  input and both in-house plans. It applies a 1.20 multiplier only to
+  courier fees and resolves eligible overflow assignments. The source
+  rate file and its block capacities and transit times are preserved.
+  Reused in-house rows record zero new runtime and identify the source run.
+
+The Phase 2 and Phase 3 commands remain available. Phase 4 uses the same
+service, timing, eligibility and cost code, including the nearest-store
+baseline as a store incumbent. All reported plans are independently audited.
+The required on-time count is 57, 114, or 228 at the supplied order counts.
+For each scenario, the findings compare the service-first plans by total
+cost among those meeting the target. When no plan qualifies, the findings
+show the closest observed result. Targets missed by a time-limited run are
+observations under the model and search settings.
+
+### Phase 4 outputs
+
+- `phase4_results/scenario_run_manifest.csv` identifies input parameters,
+  SHA-256 fingerprints of canonical order records, geographic dispersion,
+  and fee-pair reuse.
+- `phase4_results/scenario_comparison.csv` has one row per scenario and plan,
+  with audited service and cost metrics, elapsed time, solve limit, status
+  and fallback. An unvalidated run has an explicit status and error.
+- `phase4_results/scenario_order_results.csv` and
+  `phase4_results/scenario_trip_results.csv` carry the scenario and plan
+  IDs with the detailed records for validated runs.
+- `phase4_results/phase4_findings.md` includes the reproduced base benchmark,
+  matched contrasts, overflow gains and costs, and recorded miss reasons.
