@@ -1,0 +1,5 @@
+site_id,site_type,latitude,longitude,open_minute,close_minute,picks_per_worker_hour,pickers_on_shift,picker_wage_per_hour,incremental_fixed_cost_per_day
+CWE01,store,38.6409,-90.2604,465,1260,62,3,19.40,34.00
+TGS01,store,38.5949,-90.2492,480,1260,55,3,18.90,29.00
+CLAY01,store,38.6375,-90.3335,465,1260,68,2,20.20,41.00
+HUB01,hub,38.6241,-90.2776,450,1275,108,4,21.50,370.00
