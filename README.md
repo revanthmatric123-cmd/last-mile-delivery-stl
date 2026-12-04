@@ -285,3 +285,65 @@ carry over. Wall-clock solver limits can affect which incumbent is returned.
   and the incremental picker costs and service effects. A successful recovery
   also exports independently validated `base_day_recovery_orders.csv` and
   `base_day_recovery_trips.csv`.
+
+## Phase 5 Streamlit dashboard
+
+From the repository root, preferably in a fresh virtual environment:
+
+```sh
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m streamlit run app.py
+```
+
+Open the local URL Streamlit prints. The entry point is `app.py`.
+`dashboard_data.py` adapts saved exports, validates uploads and invokes the
+Phase 3 planner with the independent schedule audit. `dashboard_views.py`
+handles comparisons, filters, maps and downloads.
+
+### Explore the St. Louis Demo
+
+The base-day view opens from saved Phase 4 and 4B results. It has no solver
+startup step. Choose one of the ten Phase 4 scenarios and use the tabs for
+plan comparison, Phase 4B interventions, route and order details, or CSV
+downloads for that scenario. The route view can filter by plan, site,
+vehicle, trip and delivery status, and search by order, zone or exception.
+Select a single trip to show numbered stops. Dashed route lines show
+estimated schematic paths, including return to site. The optional Street basemap requires
+network access. The order table and CSVs remain available separately.
+
+### Run My Own Data
+
+Use **Replace orders.csv only** to run new orders against the St. Louis
+sites, fleet and courier rates. **Upload complete operating dataset**
+requires all four files. Configure the target and per-solve limit, review
+validation, select a hub when more than one is available, then click
+**Run Optimization**. Changing uploads, target, hub or solve limit marks
+the previous results stale. Upload validation uses a private temporary
+directory that is removed immediately. Uploaded inputs and calculated
+results are never written to the repository or put in the shared demo
+cache. Results stay in the current browser session.
+
+| File | Required headers |
+| --- | --- |
+| `orders.csv` | `order_id,zone_id,latitude,longitude,order_minute,window_start_minute,window_end_minute,item_count,tote_count` |
+| `sites.csv` | `site_id,site_type,latitude,longitude,open_minute,close_minute,picks_per_worker_hour,pickers_on_shift,picker_wage_per_hour,incremental_fixed_cost_per_day` |
+| `fleet.csv` | `vehicle_id,site_id,shift_start_minute,shift_end_minute,capacity_totes,driver_wage_per_hour,vehicle_cost_per_mile` |
+| `courier_rates.csv` | `zone_id,block_start_minute,block_end_minute,fee_per_order,max_orders_per_block,pickup_to_delivery_minutes` |
+
+Use unique order, site and vehicle IDs. Exclude pipe characters from order
+IDs because trip exports use them as stop separators. Use `store` and
+`hub` as site types, decimal degrees for coordinates, and whole local
+minutes from midnight. Place orders by window start and set each end
+after its start. Vehicles reference an uploaded site. Courier blocks are
+half-open and must not overlap within a zone. A header-only rate file
+disables couriers. Zones or time blocks without rates are unavailable for
+courier pickup, and the S55 16:00–19:00 pickup gap still applies.
+
+The planner uses the Phase 3 service-first objective, nearest-store and
+selected-hub assignments, fixed in-house trips for overflow, and shared
+zone/block courier capacity. Modeled costs include scheduled labor, site
+fixed costs, road mileage and eligible courier fees. Each CP-SAT solve
+has the configured time budget. Generating route candidates and auditing
+results add runtime. A feasible status means the displayed schedule passed
+validation within the bounded search.

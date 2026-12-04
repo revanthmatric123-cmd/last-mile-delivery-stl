@@ -163,9 +163,9 @@ def export_plan(plan, selected, orders, sites, vehicles, assignment, ready, cand
     return (order_frame.assign(plan=plan), pd.DataFrame(trip_rows, columns=baseline.TRIP_COLS).assign(plan=plan))
 
 
-def optimize(data, orders, incumbent_rows, args, seed, hub):
+def optimize(data, orders, incumbent_rows, args, seed, hub, *, hub_id="HUB01"):
     sites = {s.site_id: s for s in data["sites"].itertuples(index=False)
-             if (s.site_id == "HUB01" if hub else s.site_type == "store")}
+             if (s.site_id == hub_id if hub else s.site_type == "store")}
     vehicles = {v.vehicle_id: v for v in data["fleet"].sort_values("vehicle_id").itertuples(index=False)
                 if v.site_id in sites}
     assignment, ready = baseline.plan_picking(orders.values(), sites.values())

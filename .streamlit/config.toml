@@ -1,0 +1,24 @@
+[theme]
+base = "light"
+primaryColor = "#4839D9"
+backgroundColor = "#F7F9FC"
+secondaryBackgroundColor = "#EDF1F7"
+textColor = "#14213B"
+font = "Inter, sans-serif"
+codeFont = "monospace"
+showWidgetBorder = true
+
+[browser]
+gatherUsageStats = false
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/inter-latin.woff2"
+weight = "400 800"
+style = "normal"
+
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"

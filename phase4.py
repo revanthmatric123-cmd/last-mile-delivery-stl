@@ -66,7 +66,7 @@ def courier_solution(data, scenario, routing, store, rates, options):
     return metrics, rows, trip_frame, f"{store.metrics['solver_status']} / {status}_COURIER"
 
 
-def evaluate(data, scenario, rates, options, input_fingerprint, fee_scenario=None):
+def evaluate(data, scenario, rates, options, input_fingerprint, fee_scenario=None, *, hub_id="HUB01"):
     orders = as_lookup(data["orders"], "order_id")
     routing = None
     base_metrics = None
@@ -78,9 +78,9 @@ def evaluate(data, scenario, rates, options, input_fingerprint, fee_scenario=Non
         if not hub:
             initial_orders, incumbent_rows, _ = baseline.run_baseline(data, scenario)
             base_metrics = verify_plan(data, initial_orders, incumbent_rows, scenario, baseline=True)
-        *chosen, status, count = phase3.optimize(data, orders, incumbent_rows, options, scenario.seed, hub)
+        *chosen, status, count = phase3.optimize(data, orders, incumbent_rows, options, scenario.seed, hub, hub_id=hub_id)
         rows, trips = phase3.export_plan(name, chosen[0], orders, *chosen[1:])
-        metrics = verify_plan(data, rows, trips, scenario, hub=hub)
+        metrics = verify_plan(data, rows, trips, scenario, hub=hub, hub_id=hub_id)
         metrics["route_candidates"] = count
         if not hub:
             routing = chosen

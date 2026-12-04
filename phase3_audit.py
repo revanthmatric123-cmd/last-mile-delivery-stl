@@ -42,13 +42,13 @@ def verify_sample(data, scenario):
             "Base scenario metadata")
 
 
-def expected_picking(orders, sites, hub):
+def expected_picking(orders, sites, hub, *, hub_id="HUB01"):
     assignment, ready = {}, {}
     pickers = {sid: [(site.open_minute, worker) for worker in range(site.pickers_on_shift)]
                for sid, site in sites.items()}
     closed = set()
     for order in sorted(orders.values(), key=lambda o: (o.order_minute, o.order_id)):
-        sid = "HUB01" if hub else min(sites, key=lambda s: (road_miles(order, sites[s]), s))
+        sid = hub_id if hub else min(sites, key=lambda s: (road_miles(order, sites[s]), s))
         site = sites[sid]
         assignment[order.order_id] = sid
         if sid in closed or not pickers[sid]:
@@ -65,14 +65,14 @@ def expected_picking(orders, sites, hub):
     return assignment, ready
 
 
-def verify_plan(data, order_frame, trip_frame, scenario, *, hub=False, rates=None, baseline=False):
+def verify_plan(data, order_frame, trip_frame, scenario, *, hub=False, rates=None, baseline=False, hub_id="HUB01"):
     source = as_lookup(data["orders"], "order_id")
     sites = {s.site_id: s for s in data["sites"].itertuples(index=False)
-             if (s.site_id == "HUB01" if hub else s.site_type == "store")}
+             if (s.site_id == hub_id if hub else s.site_type == "store")}
     fleet = {v.vehicle_id: v for v in data["fleet"].itertuples(index=False) if v.site_id in sites}
     output = as_lookup(order_frame, "order_id")
     require(len(output) == len(order_frame) and set(output) == set(source), "Order IDs and uniqueness")
-    assignment, ready = expected_picking(source, sites, hub)
+    assignment, ready = expected_picking(source, sites, hub, hub_id=hub_id)
     for oid, row in output.items():
         require(all(getattr(row, field) == getattr(source[oid], field)
                     for field in ("zone_id", "item_count", "tote_count",
