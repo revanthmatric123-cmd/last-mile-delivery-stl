@@ -1,0 +1,2 @@
+scenario_id,total_orders,on_time_orders,late_orders,unserved_orders,on_time_pct,target_on_time_pct,required_on_time_count,target_result,trips,estimated_miles,driver_wages,picker_wages,store_fixed_cost,vehicle_mileage_cost,total_cost,cost_per_delivered_order
+BASE_120_CLUSTERED_W120,120,94,0,26,78.3333333333,95,114,fail,40,264.3451878079,1219.8250000000,2043.5500000000,104.0000000000,144.1278474056,3511.5028474056,37.3564132703
