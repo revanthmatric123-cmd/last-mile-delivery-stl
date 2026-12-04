@@ -238,3 +238,50 @@ observations under the model and search settings.
   IDs with the detailed records for validated runs.
 - `phase4_results/phase4_findings.md` includes the reproduced base benchmark,
   matched contrasts, overflow gains and costs, and recorded miss reasons.
+
+## Phase 4B operational sensitivity
+
+From the repository root:
+
+```sh
+python -m pip install -r requirements.txt
+python -m pytest -q
+python phase4b.py --input-dir data --phase4-dir phase4_results --output-dir phase4b_results --recovery-seconds 30
+```
+
+The command regenerates the Phase 4 order fingerprints, reconciles saved
+base and clustered high-volume order and trip records with their summary
+and verifies the Phase 2 historical benchmark. It runs independently of an
+app and uses a separate output directory.
+
+Experiment A checks unused courier slots, then courier reallocation, then
+a bounded local replan. It stops at the first validated schedule of at least
+114 on-time orders that retains all 113 originally on-time orders. The
+local scope comprises the missed orders' stores from the dispatch check at
+or before two hours ahead of the earliest missed ready time. Trips loaded
+earlier and couriers picked up earlier stay fixed, as do trips and courier
+assignments at unaffected stores. The model considers original local trips,
+Phase 3 route candidates (beam 80, up to eight stops), and eligible pickups
+for moving orders. It minimizes mileage cost plus courier fees at the
+required service floor. Solver proofs cover this bounded search only.
+
+Experiment B adds one picker to the store with the most unfinished orders
+in the saved clustered benchmark, charging its hourly wage over full staffed
+site hours. The paired run recomputes picking, solves store-only at the
+saved 25-second budget, then applies Phase 3 courier overflow to those
+same trips. All other resources, demand, and operating and costing rules
+carry over. Wall-clock solver limits can affect which incumbent is returned.
+
+- `phase4b_results/phase4b_comparison.csv` records the benchmarks,
+  attempted interventions, service, costs, and validation and solver status.
+- `phase4b_results/base_day_miss_audit.csv` documents the seven misses,
+  eligible pickup intervals and residual capacity, and in-house feasibility
+  checks against saved routes. The audit checks solo departures and insertion
+  into saved stop sequences without rescheduling other trips.
+- `phase4b_results/picking_intervention_order_deltas.csv` pairs each order
+  before and after by plan, with picking-ready times, delivery mode and
+  outcome flags.
+- `phase4b_results/phase4b_findings.md` summarizes recovery, route changes,
+  and the incremental picker costs and service effects. A successful recovery
+  also exports independently validated `base_day_recovery_orders.csv` and
+  `base_day_recovery_trips.csv`.
